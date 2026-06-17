@@ -3,24 +3,26 @@ FROM python:3.10-bullseye
 USER root
 # Cài đặt Java 11 (Bản ổn định tuyệt đối cho Spark)
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends openjdk-11-jre-headless curl procps \
+    && apt-get install -y --no-install-recommends openjdk-17-jre-headless curl procps \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
-ENV JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64
+ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
 ENV SPARK_HOME=/usr/local/lib/python3.10/site-packages/pyspark
 ENV PATH=$PATH:$SPARK_HOME/bin:$SPARK_HOME/sbin
 
 # Cài đặt PySpark và các thư viện hỗ trợ (geopandas cho không gian, psycopg2 cho db)
 RUN pip install --no-cache-dir \
     pyspark==3.5.1 \
-    h3 \
+    h3==3.7.6 \
     delta-spark==3.2.0 \
     great_expectations==0.15.50 \
     geopandas \
     psycopg2-binary \
     pandas \
-    trino
+    trino \
+    prophet \
+    pyarrow
 
 # ==============================================================================
 # TẢI CÁC THƯ VIỆN JAR CẦN THIẾT CHO SPARK

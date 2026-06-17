@@ -25,7 +25,8 @@ def main():
             "dim_cell": "s3://gold/dim_cell/",               
             "dim_h3": "s3://gold/dim_h3/",               
             "dim_date": "s3://gold/dim_date/",               
-            "quality_report": "s3://silver/quality_report/"  
+            "quality_report": "s3://silver/quality_report/",
+            "fact_forecast_hourly": "s3://gold/fact_forecast_hourly/"  
         }
 
         for table_name, path in tables.items():

@@ -28,10 +28,24 @@ def main():
     @F.udf(returnType=StringType())
     def get_h3_index(lat, lon):
         try:
-            if lat is None or lon is None: return None
+            if lat is None or lon is None: 
+                return None
+            
             import h3
-            return h3.latlng_to_cell(float(lat), float(lon), 9)
-        except: return None
+            f_lat = float(lat)
+            f_lon = float(lon)
+            
+            # Kiểm tra nếu là H3 phiên bản v4 (Có latlng_to_cell)
+            if hasattr(h3, 'latlng_to_cell'):
+                return h3.latlng_to_cell(f_lat, f_lon, 9)
+            # Nếu là H3 phiên bản v3 cũ (Có geo_to_h3)
+            elif hasattr(h3, 'geo_to_h3'):
+                return h3.geo_to_h3(f_lat, f_lon, 9)
+            else:
+                return "ERROR: Unknown H3 library version"
+                
+        except Exception as e: 
+            return f"ERROR: {str(e)}"
 
     clean_input = "s3a://silver/mdt_clean/"
     dim_cell_path = "s3a://gold/dim_cell/"
@@ -41,10 +55,12 @@ def main():
         # 1. Đọc MDT sạch & Gắn H3
         mdt_df = spark.read.format("delta").load(clean_input) \
                       .filter((F.col("date") == args.date) & (F.col("hour") == args.hour)) \
-                      .withColumnRenamed("gcell_code", "cell_id") \
+                      .withColumnRenamed("cell_code", "cell_id") \
                       .withColumn("cell_id", F.upper(F.regexp_replace(F.col("cell_id"), r"\s+", ""))) \
                       .withColumn("h3_index", get_h3_index(F.col("lat"), F.col("lng")))
-                      
+        
+        print("=== DEBUG 5 DÒNG KẾT QUẢ SINH H3 ĐẦU TIÊN ===")
+        mdt_df.select("lat", "lng", "h3_index").show(5, truncate=False)              
         if mdt_df.count() == 0: 
             print("Không có dữ liệu, dừng an toàn.")
             sys.exit(0)
@@ -71,7 +87,7 @@ def main():
         )
 
         # 5. AGGREGATE THÀNH FACT CHUẨN (Chỉ lấy FK và KPI)
-        rsrp_col = "nr_rsrp"
+        rsrp_col = "p_cell_rsrp"
         fact_df = df_math.groupBy(
             "h3_index", "cell_id", "date", "hour" 
         ).agg(
@@ -83,17 +99,17 @@ def main():
         )
 
         # 6. Ghi xuống Gold
-        print(f"💾 Đang ghi Fact table cho ca {args.date} {args.hour}:00...")
+        print(f" Đang ghi Fact table cho ca {args.date} {args.hour}:00...")
         fact_df.write.format("delta").mode("overwrite") \
             .option("replaceWhere", f"date = '{args.date}' AND hour = '{args.hour}'") \
             .option("mergeSchema", "true") \
             .partitionBy("date", "hour") \
             .save(fact_output)
             
-        print(f"✅ Tạo Fact Model hoàn tất!")
+        print(f" Tạo Fact Model hoàn tất!")
         
     except Exception as e:
-        print(f"❌ Lỗi luồng Fact: {e}")
+        print(f" Lỗi luồng Fact: {e}")
         sys.exit(1)
 
 if __name__ == "__main__":

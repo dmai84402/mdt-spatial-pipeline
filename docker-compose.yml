@@ -11,6 +11,8 @@ x-airflow-common:
     - AIRFLOW__CORE__LOAD_EXAMPLES=False
     - SPARK_SQL_EXTENSIONS=io.delta.sql.DeltaSparkSessionExtension
     - SPARK_SQL_CATALOG_SPARK_CATALOG=org.apache.spark.sql.delta.catalog.DeltaCatalog
+    - PYSPARK_PYTHON=/usr/local/bin/python
+    - PYSPARK_DRIVER_PYTHON=/usr/local/bin/python
   volumes:
     - ./dags:/opt/airflow/dags
     - ./spark_scripts:/opt/spark_scripts
@@ -69,6 +71,8 @@ services:
     environment:
       - SPARK_SQL_EXTENSIONS=io.delta.sql.DeltaSparkSessionExtension
       - SPARK_SQL_CATALOG_SPARK_CATALOG=org.apache.spark.sql.delta.catalog.DeltaCatalog
+      - PYSPARK_PYTHON=/usr/local/bin/python
+      - PYSPARK_DRIVER_PYTHON=/usr/local/bin/python
     command: spark-class org.apache.spark.deploy.master.Master -h 0.0.0.0
     ports:
       - "8081:8080" # Web UI của Master
@@ -85,6 +89,8 @@ services:
     environment:
       - SPARK_SQL_EXTENSIONS=io.delta.sql.DeltaSparkSessionExtension
       - SPARK_SQL_CATALOG_SPARK_CATALOG=org.apache.spark.sql.delta.catalog.DeltaCatalog
+      - PYSPARK_PYTHON=/usr/local/bin/python
+      - PYSPARK_DRIVER_PYTHON=/usr/local/bin/python
     command: spark-class org.apache.spark.deploy.worker.Worker spark://spark-master:7077 -c 2 -m 2G
     ports:
       - "8082:8081" # Web UI của Worker 1
@@ -102,6 +108,8 @@ services:
     environment:
       - SPARK_SQL_EXTENSIONS=io.delta.sql.DeltaSparkSessionExtension
       - SPARK_SQL_CATALOG_SPARK_CATALOG=org.apache.spark.sql.delta.catalog.DeltaCatalog
+      - PYSPARK_PYTHON=/usr/local/bin/python
+      - PYSPARK_DRIVER_PYTHON=/usr/local/bin/python
     command: spark-class org.apache.spark.deploy.worker.Worker spark://spark-master:7077 -c 2 -m 2G
     ports:
       - "8083:8081" # Web UI của Worker 2

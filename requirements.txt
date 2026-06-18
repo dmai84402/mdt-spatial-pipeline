@@ -9,3 +9,5 @@ apache-airflow-providers-sftp
 trino
 pandas
 psycopg2-binary
+prophet 
+pyarrow
